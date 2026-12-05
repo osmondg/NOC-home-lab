@@ -1,1 +1,77 @@
-# NOC-home-lab
+# NOC Home Lab
+
+A small enterprise network built in Cisco Packet Tracer and run like a Network Operations Center (NOC): faults are injected on purpose, detected, ticketed, fixed and documented, with detection and resolution times tracked over time.
+
+**Author:** Osmond Graham, B.S. Cybersecurity student, Northeastern State University
+
+![Topology](topology.png)
+
+## What this lab demonstrates
+
+- **Redundant internet access:** dual ISP uplinks with automatic failover using a floating static default route
+- **Routing and switching:** OSPF (Open Shortest Path First) between the edge router and a Layer 3 core switch, VLAN segmentation, 802.1Q trunking, inter-VLAN routing with SVIs
+- **Network services:** DHCP for user devices, PAT (Port Address Translation) for internet access
+- **Hardening:** unused switch ports shut down, PortFast on end-device ports, dedicated management VLAN
+- **Operations:** incident drills, GitHub Issues as the ticket queue, runbooks, incident reports and a scorecard of detection and resolution times
+
+## Topology
+
+| Device | Model | Role |
+| --- | --- | --- |
+| ISP-A | Cisco 2911 | Primary internet provider |
+| ISP-B | Cisco 2911 | Backup internet provider |
+| EDGE-R1 | Cisco 2911 | Edge router: dual uplinks, failover, NAT, OSPF |
+| CORE-SW1 | Cisco 3560-24PS | Layer 3 core: VLAN gateways, DHCP, OSPF |
+| ACC-SW1 | Cisco 2960-24TT | Access switch for users and servers |
+| WEB | Server-PT | Web server (VLAN 20) |
+| NOC | Server-PT | Monitoring server: syslog and NTP (VLAN 99) |
+| PC1, PC2 | PC-PT | User devices (VLAN 10, DHCP) |
+
+### Addressing
+
+| Network | Subnet | Gateway |
+| --- | --- | --- |
+| EDGE-R1 to ISP-A | 203.0.113.0/30 | |
+| EDGE-R1 to ISP-B | 198.51.100.0/30 | |
+| EDGE-R1 to CORE-SW1 | 10.0.0.0/30 | |
+| VLAN 10 USERS | 10.10.10.0/24 | 10.10.10.1 |
+| VLAN 20 SERVERS | 10.10.20.0/24 | 10.10.20.1 |
+| VLAN 99 MGMT | 10.10.99.0/24 | 10.10.99.1 |
+| Simulated internet host | 192.0.2.53/32 (loopback on both ISPs) | |
+
+## Project status
+
+- [x] **Phase 1: Network** — topology built, dual-ISP failover tested, end-to-end connectivity verified
+- [ ] **Phase 2: Telemetry** — central syslog and NTP on the NOC server
+- [ ] **Phase 3: Runbooks** — one runbook per alert type
+- [ ] **Phase 4: Incident drills** — scripted and blind fault injection with timed detection and resolution
+- [ ] **Phase 5: Cloud NOC** — real monitoring stack (LibreNMS, alerting to Discord) on a cloud server
+
+## Incident log
+
+| # | Date | Type | Summary | Root cause | Found with |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 2026-12-03 | Ticket | ISP-B link down after build | Interface left administratively down (missing `no shutdown`) | `show ip interface brief` |
+| 2 | 2026-12-03 | Drill | ISP-A outage | Simulated: ISP-A interface shut down. Default route failed over to ISP-B and returned on recovery | `show ip route` |
+
+Full write-ups are in [`incidents/`](incidents/). Detection and resolution times are tracked in [`scorecard.md`](scorecard.md).
+
+## Repository layout
+
+```
+noc-home-lab/
+  README.md
+  noc-home-lab.pkt     Packet Tracer file
+  images/              topology and test screenshots
+  configs/             running configs for each device
+  runbooks/            step-by-step fix guides, one per alert type
+  incidents/           incident reports
+  scorecard.md         detection and resolution times per drill
+```
+
+## How to use
+
+1. Install Cisco Packet Tracer (free with a Cisco Networking Academy account).
+2. Open `noc-home-lab.pkt`.
+3. From PC1's Command Prompt, run `ping 192.0.2.53` to confirm internet access through NAT.
+4. To test failover, shut down `GigabitEthernet0/0` on ISP-A and run `show ip route` on EDGE-R1.
