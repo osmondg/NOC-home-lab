@@ -1,11 +1,10 @@
-[README (1).md](https://github.com/user-attachments/files/36011686/README.1.md)
 # NOC Home Lab
 
 A small enterprise network built in Cisco Packet Tracer and run like a Network Operations Center (NOC): faults are injected on purpose, detected, ticketed, fixed and documented, with detection and resolution times tracked over time.
 
 **Author:** Osmond Graham, B.S. Cybersecurity student, Northeastern State University
 
-<img width="440" height="374" alt="Screenshot 2026-12-04 233508" src="https://github.com/user-attachments/assets/ec7e7068-211e-4286-b291-b01e8751f672" />
+![Topology](topology.png)
 
 ## What this lab demonstrates
 
@@ -13,7 +12,7 @@ A small enterprise network built in Cisco Packet Tracer and run like a Network O
 - **Routing and switching:** OSPF (Open Shortest Path First) between the edge router and a Layer 3 core switch, VLAN segmentation, 802.1Q trunking, inter-VLAN routing with SVIs
 - **Network services:** DHCP for user devices, PAT (Port Address Translation) for internet access
 - **Telemetry:** centralized syslog with millisecond timestamps and NTP time synchronization to a dedicated NOC server
-- **Hardening:** unused switch ports shut down, PortFast on end-device ports, dedicated management VLAN
+- **Hardening:** port security with sticky MAC learning, unused switch ports shut down, PortFast on end-device ports, dedicated management VLAN
 - **Operations:** incident drills, GitHub Issues as the ticket queue, runbooks, incident reports and a scorecard of detection and resolution times
 
 ## Topology
@@ -45,7 +44,7 @@ A small enterprise network built in Cisco Packet Tracer and run like a Network O
 
 - [x] **Phase 1: Network** — topology built, dual-ISP failover tested, end-to-end connectivity verified
 - [x] **Phase 2: Telemetry** — central syslog and NTP on the NOC server; all inside devices time-synced and logging to the NOC
-- [ ] **Phase 3: Runbooks** — one runbook per alert type
+- [x] **Phase 3: Runbooks** — ISP link down, OSPF neighbor down and port err-disabled, each tested with a live drill (see [`runbooks/`](runbooks/))
 - [ ] **Phase 4: Incident drills** — scripted and blind fault injection with timed detection and resolution
 - [ ] **Phase 5: Cloud NOC** — real monitoring stack (LibreNMS, alerting to Discord) on a cloud server
 
@@ -56,6 +55,8 @@ A small enterprise network built in Cisco Packet Tracer and run like a Network O
 | 1 | 2026-12-03 | Ticket | ISP-B link down after build | Interface left administratively down (missing `no shutdown`) | `show ip interface brief` |
 | 2 | 2026-12-03 | Drill | ISP-A outage | Simulated: ISP-A interface shut down. Default route failed over to ISP-B and returned on recovery | `show ip route` |
 | 3 | 2026-12-07 | Ticket | NTP unsynchronized on all three inside devices (reach 0) | NOC server's switch port (ACC-SW1 Fa0/24) was not in VLAN 99, cutting the NOC off from the management network. Fixed with `switchport access vlan 99` | Simulation mode packet trace, `ping`, `show ntp associations`, `show vlan brief` |
+| 4 | 2026-12-08 | Drill | OSPF neighbor down between EDGE-R1 and CORE-SW1 | Simulated: hello-timer mismatch on CORE-SW1. Detected in about 31 seconds ("Dead timer expired"); outage about 8 min 52 sec. Found a monitoring blind spot: EDGE-R1's recovery alert never reached the NOC | NOC syslog, `show logging`, `show ip ospf interface` |
+| 5 | 2026-12-09 | Drill | Access port err-disabled by port security | Simulated: unauthorized MAC address on ACC-SW1 Fa0/2. Alert reached the NOC in under 1 second, naming the offending MAC; outage about 3 min 42 sec | NOC syslog, `show port-security interface`, `show logging` |
 
 Full write-ups are in [`incidents/`](incidents/). Detection and resolution times are tracked in [`scorecard.md`](scorecard.md).
 
