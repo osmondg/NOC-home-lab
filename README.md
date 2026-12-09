@@ -4,7 +4,7 @@ A small enterprise network built in Cisco Packet Tracer and run like a Network O
 
 **Author:** Osmond Graham, B.S. Cybersecurity student, Northeastern State University
 
-![Topology](topology.png)
+<img width="440" height="374" alt="Screenshot 2026-12-04 233508" src="https://github.com/user-attachments/assets/8b4a56b0-0586-47f4-a4b0-810462ac1a9d" />
 
 ## What this lab demonstrates
 
