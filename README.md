@@ -4,7 +4,7 @@ A small enterprise network built in Cisco Packet Tracer and run like a Network O
 
 **Author:** Osmond Graham, B.S. Cybersecurity student, Northeastern State University
 
-<img width="440" height="374" alt="Screenshot 2026-12-04 233508" src="https://github.com/user-attachments/assets/8b4a56b0-0586-47f4-a4b0-810462ac1a9d" />
+![Topology](topology.png)
 
 ## What this lab demonstrates
 
@@ -45,7 +45,7 @@ A small enterprise network built in Cisco Packet Tracer and run like a Network O
 - [x] **Phase 1: Network** — topology built, dual-ISP failover tested, end-to-end connectivity verified
 - [x] **Phase 2: Telemetry** — central syslog and NTP on the NOC server; all inside devices time-synced and logging to the NOC
 - [x] **Phase 3: Runbooks** — ISP link down, OSPF neighbor down and port err-disabled, each tested with a live drill (see [`runbooks/`](runbooks/))
-- [ ] **Phase 4: Incident drills** — scripted and blind fault injection with timed detection and resolution
+- [x] **Phase 4: Incident drills** — 4 blind drills completed, 3 of them applied by another person with no warning ([INC-001](incidents/INC-001.md) to [INC-004](incidents/INC-004.md)); timed detection and resolution in [`scorecard.md`](scorecard.md). More drills ongoing as practice
 - [ ] **Phase 5: Cloud NOC** — real monitoring stack (LibreNMS, alerting to Discord) on a cloud server
 
 ## Incident log
@@ -57,6 +57,10 @@ A small enterprise network built in Cisco Packet Tracer and run like a Network O
 | 3 | 2026-12-07 | Ticket | NTP unsynchronized on all three inside devices (reach 0) | NOC server's switch port (ACC-SW1 Fa0/24) was not in VLAN 99, cutting the NOC off from the management network. Fixed with `switchport access vlan 99` | Simulation mode packet trace, `ping`, `show ntp associations`, `show vlan brief` |
 | 4 | 2026-12-08 | Drill | OSPF neighbor down between EDGE-R1 and CORE-SW1 | Simulated: hello-timer mismatch on CORE-SW1. Detected in about 31 seconds ("Dead timer expired"); outage about 8 min 52 sec. Found a monitoring blind spot: EDGE-R1's recovery alert never reached the NOC | NOC syslog, `show logging`, `show ip ospf interface` |
 | 5 | 2026-12-09 | Drill | Access port err-disabled by port security | Simulated: unauthorized MAC address on ACC-SW1 Fa0/2. Alert reached the NOC in under 1 second, naming the offending MAC; outage about 3 min 42 sec | NOC syslog, `show port-security interface`, `show logging` |
+| 6 | 2026-12-09 | Blind drill | ISP-A link down; failover retest found users offline | ISP-A G0/0 shut down. Retest showed routing failed over to ISP-B but NAT only covered ISP-A, so users lost internet. Documented a manual NAT failover procedure ([INC-001](incidents/INC-001.md)) | `show interfaces`, `show ip route`, end-to-end ping from PC1, `show running-config \| include nat` |
+| 7 | 2026-12-22 | Blind drill | Internet down for all users (fault applied by another person, no hints) | `passive-interface g0/1` under OSPF on CORE-SW1 dropped the neighbor with EDGE-R1. Resolved in 6 min, 4 min hands-on ([INC-002](incidents/INC-002.md)) | NOC syslog, config review, `ping` from PC1 |
+| 8 | 2026-12-22 | Blind drill | One user (PC1) can't get on the network | ACC-SW1 Fa0/1 moved to the wrong VLAN; no link-down alert, only a config change. Resolved with assistance in ~40 min ([INC-003](incidents/INC-003.md)) | `show vlan brief`, comparing PC1's port with PC2's |
+| 9 | 2026-12-22 | Blind drill | Users reach the web server but not the internet | `ip nat inside` removed from EDGE-R1 G0/2. Resolved with no assistance in ~15 min, ~8 min hands-on ([INC-004](incidents/INC-004.md)) | NOC config-change alert, `show running-config \| include nat` |
 
 Full write-ups are in [`incidents/`](incidents/). Detection and resolution times are tracked in [`scorecard.md`](scorecard.md).
 
